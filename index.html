@@ -310,7 +310,7 @@ renderToday();showClock();
  function visibility(){var visible=!$('today').classList.contains('hidden');dock.classList.toggle('hidden',!visible);document.body.classList.toggle('interval-visible',visible)}
  function paint(){var sec=Math.ceil(left/1000);$('intervalClock').textContent=pad(Math.floor(sec/60))+':'+pad(sec%60);start.textContent=active?'停止':left===0?'開始':left<duration*1000?'再開':'開始';$('interval30').classList.toggle('selected',duration===30);$('interval60').classList.toggle('selected',duration===60);$('interval30').disabled=active;$('interval60').disabled=active;$('intervalStatus').textContent=left===0?'完了！':active?'計測中':'INTERVAL'}
  function stop(){clearInterval(handle);handle=null;active=false}
- function tick(){left=Math.max(0,deadline-Date.now());if(left===0){stop();try{if(audioCtx){var t=audioCtx.currentTime;tone(880,t,0.18);tone(1100,t+0.23,0.25)}}catch(e){} }paint()}
+ function tick(){left=Math.max(0,deadline-Date.now());if(left===0){stop();try{gong()}catch(e){} }paint()}
  function reset(n){stop();duration=n;left=n*1000;paint()}
  $('interval30').onclick=function(){reset(30)};$('interval60').onclick=function(){reset(60)};$('intervalReset').onclick=function(){reset(duration)};
  start.onclick=function(){if(active){tick();stop();paint();return}unlockAudio();if(left===0)left=duration*1000;deadline=Date.now()+left;active=true;handle=setInterval(tick,100);paint()};
