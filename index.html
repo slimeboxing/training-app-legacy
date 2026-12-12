@@ -310,10 +310,13 @@ renderToday();showClock();
  function visibility(){var visible=!$('today').classList.contains('hidden');dock.classList.toggle('hidden',!visible);document.body.classList.toggle('interval-visible',visible)}
  function paint(){var sec=Math.ceil(left/1000);$('intervalClock').textContent=pad(Math.floor(sec/60))+':'+pad(sec%60);start.textContent=active?'停止':left===0?'開始':left<duration*1000?'再開':'開始';$('interval30').classList.toggle('selected',duration===30);$('interval60').classList.toggle('selected',duration===60);$('interval30').disabled=active;$('interval60').disabled=active;$('intervalStatus').textContent=left===0?'完了！':active?'計測中':'INTERVAL'}
  function stop(){clearInterval(handle);handle=null;active=false}
- function tick(){left=Math.max(0,deadline-Date.now());if(left===0){stop();try{gong()}catch(e){} }paint()}
+ var gongBuffer=null, gongLoading=false;
+ function prepareIntervalSound(){unlockAudio();if(!audioCtx||gongBuffer||gongLoading)return;gongLoading=true;try{var raw=atob(boxingBell.src.split(",")[1]), bytes=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);audioCtx.decodeAudioData(bytes.buffer,function(buffer){gongBuffer=buffer;gongLoading=false},function(){gongLoading=false});}catch(e){gongLoading=false}}
+ function intervalGong(){if(gongBuffer&&audioCtx){var source=audioCtx.createBufferSource();source.buffer=gongBuffer;source.connect(audioCtx.destination);source.start(0);return}try{boxingBell.currentTime=0;var p=boxingBell.play();if(p&&p.catch)p.catch(function(){$("intervalStatus").textContent="音声再生失敗"});}catch(e){$("intervalStatus").textContent="音声再生失敗"}}
+ function tick(){left=Math.max(0,deadline-Date.now());if(left===0){stop();paint();intervalGong();return}paint()}
  function reset(n){stop();duration=n;left=n*1000;paint()}
  $('interval30').onclick=function(){reset(30)};$('interval60').onclick=function(){reset(60)};$('intervalReset').onclick=function(){reset(duration)};
- start.onclick=function(){if(active){tick();stop();paint();return}unlockAudio();if(left===0)left=duration*1000;deadline=Date.now()+left;active=true;handle=setInterval(tick,100);paint()};
+ start.onclick=function(){if(active){tick();stop();paint();return}prepareIntervalSound();if(left===0)left=duration*1000;deadline=Date.now()+left;active=true;handle=setInterval(tick,100);paint()};
  document.addEventListener('visibilitychange',function(){if(active)tick()});
  document.querySelectorAll('nav button[data-tab]').forEach(function(b){b.addEventListener('click',visibility)});
  new MutationObserver(visibility).observe($('today'),{attributes:true,attributeFilter:['class']});visibility();paint();
