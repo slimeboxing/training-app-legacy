@@ -157,7 +157,12 @@ function gong(){
  if(roundGongBuffer){var source=audioCtx.createBufferSource();source.buffer=roundGongBuffer;source.connect(audioCtx.destination);source.start(0);return}
  synthesizedGong();
 }
-function clappers(){if(!audioCtx)return;let t=audioCtx.currentTime+0.01;for(let i=0;i<2;i++){tone(1250,t+i*0.34,0.085,0.25);tone(1850,t+i*0.34,0.06,0.12)}}
+function clappers(){
+ if(!audioCtx)return;
+ var ctx=audioCtx,sr=ctx.sampleRate,buffer=ctx.createBuffer(1,Math.floor(sr*0.22),sr),data=buffer.getChannelData(0);
+ for(var j=0;j<data.length;j++){var t=j/sr;var attack=Math.min(1,t/0.001);data[j]=attack*(0.48*Math.sin(2*Math.PI*1450*t)*Math.exp(-t/0.045)+0.28*Math.sin(2*Math.PI*2380*t)*Math.exp(-t/0.025)+0.14*Math.sin(2*Math.PI*3250*t)*Math.exp(-t/0.018)+0.09*(Math.random()*2-1)*Math.exp(-t/0.012));}
+ for(var i=0;i<2;i++){var source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);source.start(ctx.currentTime+0.02+i*0.34);}
+}
 function maxRounds(){return Math.max(1,Math.min(99,+$('roundCount').value||1))}
 function showClock(){$('clock').textContent=pad(Math.floor(remaining/60))+':'+pad(remaining%60);$('timerPhase').textContent=phase==='done'?'全ラウンド終了！':phase==='round'?'ラウンド':phase==='ready'?'準備（グローブ装着）':'休憩';$('roundProgress').textContent=currentRound+' / '+maxRounds()+' R'}
 function stopTimer(){clearInterval(timerId);timerId=null;running=false}
